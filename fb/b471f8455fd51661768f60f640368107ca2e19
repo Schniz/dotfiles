@@ -1,0 +1,16 @@
+bootstrap/links
+  h_3ceb785fe0a1f8 32-39
+hex/settings.json
+  h_3ceb785fe0a1f8 1-298
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fbb471f8455fd51661768f60f640368107ca2e19",
+  "prompts": {},
+  "humans": {
+    "h_3ceb785fe0a1f8": {
+      "author": "Gal Schlezinger <gal@spitfire.co.il>"
+    }
+  }
+}
