@@ -11,4 +11,6 @@ for file in "$HOME/.config/zsh/functions/"*; do
   [[ -f "$file" ]] && source "$file"
 done
 
+source "$HOME/.config/zsh/rex.zsh"
+
 [[ -f "$HOME/.secrets" ]] && source "$HOME/.secrets"

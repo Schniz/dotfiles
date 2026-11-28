@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+export PATH="${REX_BIN_DIR:+$REX_BIN_DIR:}${PATH:+$PATH:}/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+selector="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/select-file"
+
+# fzf runs these helpers in a shell; quote paths before building its commands.
+if [[ "${1:-}" == --list ]]; then
+  cd "${2:?cwd required}"
+  args=(--hidden --exclude .git --color=never --print0)
+  case "${3:-all}" in
+  all) ;;
+  dirs) args+=(--type d) ;;
+  files) args+=(--type f) ;;
+  *) exit 1 ;;
+  esac
+  exec fd "${args[@]}"
+fi
+
+if [[ "${1:-}" == --cycle ]]; then
+  cwd="${2:?cwd required}"
+  case "${3:-all> }" in
+  'all> '*)
+    next=dirs
+    following=files
+    ;;
+  'dirs> '*)
+    next=files
+    following=all
+    ;;
+  'files> '*)
+    next=all
+    following=dirs
+    ;;
+  *) exit 1 ;;
+  esac
+  printf -v reload 'bash %q --list %q %q' "$selector" "$cwd" "$next"
+  printf 'change-prompt(%s> )+change-header(ctrl-f: %s)+reload(%s)\n' "$next" "$following" "$reload"
+  exit 0
+fi
+
+cwd=''
+block=''
+session=''
+full_path=false
+return_focus=false
+while (($#)); do
+  case "$1" in
+  --cwd)
+    cwd="${2:?cwd required}"
+    shift 2
+    ;;
+  --block)
+    block="${2:?block required}"
+    shift 2
+    ;;
+  --session)
+    session="${2:?session required}"
+    shift 2
+    ;;
+  --full-path)
+    full_path=true
+    shift
+    ;;
+  --return-focus)
+    return_focus=true
+    shift
+    ;;
+  *)
+    echo "unknown argument: $1" >&2
+    exit 1
+    ;;
+  esac
+done
+
+[[ -d "$cwd" && -n "$block" && -n "$session" ]] || {
+  echo 'select-file requires an existing --cwd, --block, and --session' >&2
+  exit 1
+}
+for tool in fd fzf rex; do
+  command -v "$tool" >/dev/null || {
+    echo "missing dependency: $tool" >&2
+    exit 1
+  }
+done
+cd "$cwd"
+
+restore_focus() {
+  if "$return_focus"; then
+    rex focus --session "$session" "$block" >/dev/null 2>&1 || true
+  fi
+}
+trap restore_focus EXIT
+
+if command -v eza >/dev/null; then
+  dir_preview='eza -la --color=always --'
+else
+  dir_preview='ls -la --'
+fi
+if command -v bat >/dev/null; then
+  file_preview='bat --color=always --paging=never --line-range=:200 -p --'
+else
+  file_preview="sed -n '1,200p' --"
+fi
+
+# FZF_PROMPT must expand in fzf's subprocess, not here.
+# shellcheck disable=SC2016
+printf -v cycle 'bash %q --cycle %q "$FZF_PROMPT"' "$selector" "$cwd"
+preview="if [ -d {} ]; then $dir_preview {}; else $file_preview {}; fi"
+colors='16,bg:0,fg:7,bg+:8,fg+:15,gutter:0,preview-bg:0,preview-fg:7'
+
+# NUL delimiters preserve spaces and newlines, including during multi-select.
+# A pipe lets us stream the selection without temporary files or stripping NULs.
+{
+  fzf --read0 --print0 --multi --no-height --layout=default --prompt='all> ' \
+    --highlight-line --no-wrap --color="$colors" \
+    --header='ctrl-f: directories' \
+    --bind="ctrl-f:transform:$cycle" --bind='ctrl-p:toggle-preview' \
+    --with-shell='/bin/bash --noprofile --norc -c' \
+    --preview="$preview" --preview-label='CONTENT' \
+    --preview-window='right,50%,nowrap' \
+    < <(bash "$selector" --list "$cwd" all) || [[ $? == 130 || $? == 1 ]]
+} | {
+  text=''
+  while IFS= read -r -d '' path; do
+    if "$full_path"; then path="${cwd%/}/$path"; fi
+    printf -v quoted '%q' "$path"
+    text+="${text:+ }$quoted"
+  done
+  if [[ -n "$text" ]]; then
+    printf '%s' "$text" | rex send --session "$session" --block "$block" >/dev/null
+  fi
+}

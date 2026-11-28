@@ -1,0 +1,63 @@
+#!/usr/bin/env python3
+"""Use Rex's selected custom theme, without terminal queries or shell startup."""
+
+import json
+import pathlib
+import plistlib
+
+
+def selected_theme(preferences, system_preferences):
+    appearance = preferences.get("Workspace.appearance", "system")
+    if appearance not in ("dark", "light"):
+        appearance = "dark" if system_preferences.get("AppleInterfaceStyle") == "Dark" else "light"
+    theme_id = preferences.get(f"Workspace.{appearance}ThemeID")
+    themes = json.loads(preferences.get("Workspace.customThemes", b"[]"))
+    return next((theme for theme in themes if theme.get("id") == theme_id), None)
+
+
+def color(value):
+    return "#" + "".join(f"{max(0, min(255, round(value[channel] * 255))):02x}" for channel in ("red", "green", "blue"))
+
+
+def fzf_colors(theme):
+    if theme is None:
+        # Explicit ANSI backgrounds, not transparent defaults or an unrelated RGB theme.
+        return "16,bg:0,fg:7,bg+:8,fg+:15,gutter:0,preview-bg:0,preview-fg:7"
+    palette = theme["palette"]
+    bg = color(palette["background"])
+    fg = color(palette["foreground"])
+    selection_bg = color(palette["selectionBackground"])
+    selection_fg = color(palette.get("selectionForeground", palette["foreground"]))
+    accent = color(palette["ansi"][6])
+    return ",".join([
+        theme["appearance"], f"bg:{bg}", f"fg:{fg}",
+        f"bg+:{selection_bg}", f"fg+:{selection_fg}",
+        f"hl:{accent}", f"hl+:{accent}", f"pointer:{accent}", f"marker:{accent}",
+        f"gutter:{bg}", f"preview-bg:{bg}", f"preview-fg:{fg}",
+        f"header:{fg}", f"prompt:{accent}", f"info:{fg}", f"border:{selection_bg}",
+    ])
+
+
+def read_preferences(path):
+    try:
+        with path.open("rb") as stream:
+            return plistlib.load(stream)
+    except (OSError, plistlib.InvalidFileException):
+        return {}
+
+
+def main():
+    directory = pathlib.Path.home() / "Library/Preferences"
+    try:
+        theme = selected_theme(
+            read_preferences(directory / "com.superlogical.rex.plist"),
+            read_preferences(directory / ".GlobalPreferences.plist"),
+        )
+        result = fzf_colors(theme)
+    except (ValueError, KeyError, TypeError, IndexError):
+        result = fzf_colors(None)
+    print(result)
+
+
+if __name__ == "__main__":
+    main()

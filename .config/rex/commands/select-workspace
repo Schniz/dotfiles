@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+export PATH="${REX_BIN_DIR:+$REX_BIN_DIR:}${PATH:+$PATH:}/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+
+session="${1:?session required}"
+block="${2:?block required}"
+client="${3:?client required}"
+items="${4?picker list required}"
+kind="${5:-workspace}"
+case "$kind" in
+  workspace|tab) ;;
+  *) echo "unknown picker kind: $kind" >&2; exit 1 ;;
+esac
+
+for tool in rex fzf; do
+  command -v "$tool" >/dev/null || {
+    echo "missing dependency: $tool" >&2
+    exit 1
+  }
+done
+
+restore_focus() {
+  rex focus --session "$session" "$block" >/dev/null 2>&1 || true
+}
+trap restore_focus EXIT
+
+# The Lua action supplies Rex's live workspace or tab list as TSV.
+selected_id="$(
+  printf '%s' "$items" |
+    fzf --ansi --no-height --layout=default --no-multi --no-preview \
+      --color='16,bg:0,fg:7,bg+:8,fg+:15,gutter:0' \
+      --header="select a rex $kind" --prompt="$kind> " \
+      --delimiter=$'\t' --with-nth=2.. --accept-nth=1
+)" || {
+  status=$?
+  if [[ "$status" == 130 || "$status" == 1 ]]; then exit 0; fi
+  exit "$status"
+}
+
+restore_focus
+trap - EXIT
+if [[ -n "$selected_id" ]]; then
+  if [[ "$kind" == tab ]]; then
+    rex focus --session "$session" "$selected_id" >/dev/null
+  else
+    rex -C "$client" 'do' session.select "session_id=$selected_id" >/dev/null
+  fi
+fi
