@@ -1,0 +1,298 @@
+{
+  "release_microphone_while_idle": false,
+  "sound_effects": true,
+  "sound_effect_volume": 0.5,
+  "sound_theme": "classic",
+  "microphone": null,
+  "avoid_bluetooth_microphone": true,
+  "recording_audio_behavior": "do_nothing",
+  "recording_duck_volume": 0.2,
+  "pause_browser_media": false,
+  "double_tap_lock": true,
+  "double_tap_only": false,
+  "shortcut_mode": "hold",
+  "dictation_hotkey": {
+    "keys": [
+      {
+        "modifier": "option",
+        "side": "any"
+      }
+    ]
+  },
+  "paste_last_hotkey": {
+    "keys": [
+      {
+        "modifier": "option",
+        "side": "any"
+      },
+      {
+        "modifier": "shift",
+        "side": "any"
+      },
+      {
+        "code": 9,
+        "label": "V"
+      }
+    ]
+  },
+  "cancel_hotkey": {
+    "keys": [
+      {
+        "code": 53,
+        "label": "Esc"
+      }
+    ]
+  },
+  "raw_dictation_hotkey": null,
+  "typed_text_hotkey": null,
+  "second_dictation_hotkey": null,
+  "extra_dictation_hotkeys": [],
+  "terminal_paste_hotkey": null,
+  "show_dock_icon": true,
+  "transcription": {
+    "model": "parakeet_unified_en",
+    "language": "en"
+  },
+  "transcription_device": "auto",
+  "transcription_recents": [
+    {
+      "model": "parakeet_unified_en",
+      "language": "en"
+    }
+  ],
+  "keyboard_model_switching": {
+    "enabled": false,
+    "mappings": {}
+  },
+  "dictation_processing": {
+    "default_mode": {
+      "name": "Global",
+      "applications": [],
+      "browser_hosts": [],
+      "replacements": [],
+      "transformations": [],
+      "post_processing": {
+        "enabled": false,
+        "prompt": "Rewrite the transcript into clear, natural text while preserving the speaker's intended meaning.",
+        "model": null,
+        "variant": null,
+        "deadline_seconds": 30
+      }
+    },
+    "modes": [
+      {
+        "name": "Slack",
+        "applications": [
+          "Slack"
+        ],
+        "browser_hosts": [
+          "app.slack.com"
+        ],
+        "replacements": [
+          {
+            "matched_phrase": "at V",
+            "output": "@v"
+          },
+          {
+            "matched_phrase": "mention V",
+            "output": "@v"
+          }
+        ],
+        "transformations": [],
+        "post_processing": {
+          "enabled": false,
+          "prompt": "Rewrite the transcript into clear, natural text while preserving the speaker's intended meaning.",
+          "model": null,
+          "variant": null,
+          "deadline_seconds": 30
+        }
+      }
+    ]
+  },
+  "history_retention": "week",
+  "meetings": {
+    "enabled": false,
+    "output_folder": null,
+    "summaries": "mac",
+    "show_recording_indicator": true,
+    "recording_indicator_corner": "top_right",
+    "providers": [],
+    "calendar": {
+      "connected": false,
+      "excluded_calendars": [],
+      "remind": true,
+      "lead_minutes": 1
+    }
+  },
+  "capture": {
+    "enabled": true,
+    "hotkey": {
+      "keys": [
+        {
+          "modifier": "option",
+          "side": "any"
+        },
+        {
+          "modifier": "shift",
+          "side": "any"
+        },
+        {
+          "code": 1,
+          "label": "S"
+        }
+      ]
+    },
+    "replay_hotkey": null,
+    "transcriber": "parakeet",
+    "folder": null,
+    "media_days": 7,
+    "bundle_days": 30,
+    "routing": {
+      "autoSend": "rules",
+      "undoWindowSec": null,
+      "sites": {},
+      "apps": {},
+      "servers": {},
+      "aliases": {},
+      "refusedRules": [],
+      "delivery": "steer",
+      "smartRouting": false,
+      "jevRouting": false,
+      "jev": null,
+      "jevApiKey": null,
+      "agentHost": null,
+      "agentOpencode": null,
+      "sendCaptures": true
+    },
+    "show_overlays_in_recordings": false,
+    "capsule_flow": "list"
+  },
+  "experimental": {
+    "hex_microphone": false,
+    "hex_microphone_mode": "muffled",
+    "hex_microphone_comfort_noise": true,
+    "hex_microphone_strength": 1.0
+  },
+  "labs": {
+    "live_text": false,
+    "failure_notices": false,
+    "live_typing": false,
+    "live_chapters": false,
+    "playground": false,
+    "vocabulary_biasing": false,
+    "mouse_shortcuts": false,
+    "unload_idle": false,
+    "unload_idle_minutes": 15,
+    "restore_shortcut_default": false,
+    "keep_on_clipboard": false,
+    "copy_only": false,
+    "return_to_app": false,
+    "spoken_formatting": false,
+    "filler_words": false,
+    "subtitle_export": false,
+    "second_dictation_shortcut": false,
+    "more_dictation_shortcuts": false,
+    "terminal_paste_shortcut": false,
+    "smart_spacing": false,
+    "spoken_symbols": false,
+    "picker_sort_filter": false,
+    "sided_modifier_chords": false,
+    "tap_or_hold": false,
+    "double_tap_modifiers": false,
+    "benchmark_details": false,
+    "parakeet_ultra": false,
+    "standalone_special_keys": false,
+    "history_stats": false,
+    "recent_dictations": false,
+    "skip_pauses": false,
+    "stop_when_call_ends": false,
+    "output_fixes": false,
+    "picker_active_first": false,
+    "model_in_place": false,
+    "picker_downloaded": false,
+    "section_key_alone": false,
+    "keep_recordings": false,
+    "settings_search": false,
+    "release_notes_link": false,
+    "hide_menu_bar_icon": false,
+    "quit_closes_window": false,
+    "caps_lock_dictation": false,
+    "caps_lock_light": "steady",
+    "appearance": false,
+    "appearance_theme": "system",
+    "movable_meeting_capsules": false,
+    "gnome_clipboard_restore": false,
+    "typed_text": false,
+    "meeting_notes_vocabulary": false,
+    "notch_indicator": false,
+    "meeting_finished_event": false,
+    "gnome_meeting_capsules": false,
+    "gnome_annotate": false,
+    "screenshots": false,
+    "follow_live_transcript": false,
+    "meeting_import": false,
+    "meeting_descriptive_filenames": false,
+    "meeting_notes_file": false,
+    "expire_meeting_audio": false,
+    "annotate_replay": false,
+    "more_call_apps": false,
+    "opencode_in_wsl": false,
+    "transcribe_files": false,
+    "api_processing": false,
+    "api_timestamps": false,
+    "speakers_only": false,
+    "app_model_switching": false,
+    "pause_menu": false,
+    "groups": {
+      "output": true
+    }
+  },
+  "screenshots": {
+    "hotkey": {
+      "keys": [
+        {
+          "modifier": "shift",
+          "side": "any"
+        },
+        {
+          "modifier": "command",
+          "side": "any"
+        },
+        {
+          "code": 21,
+          "label": "4"
+        }
+      ]
+    },
+    "record_hotkey": null,
+    "folder": null
+  },
+  "enable_on_launch": true,
+  "paste_with_shift": false,
+  "gnome_keyboard_shortcuts": false,
+  "share_dictation_shortcut": false,
+  "ui_language": null,
+  "indicator_position": "top",
+  "updates": {
+    "channel": null
+  },
+  "vocabulary": [
+    {
+      "term": "Vercel",
+      "sounds_like": [
+        "versel",
+        "versal"
+      ]
+    }
+  ],
+  "vocabulary_boost": "normal",
+  "migrations": [
+    "streaming-english-model",
+    "annotate-on-by-default",
+    "anomaly-hex-identity",
+    "meeting-retention-default",
+    "meeting-summaries-choice",
+    "scrawl-capture-settings",
+    "scrawl-routing-settings"
+  ]
+}

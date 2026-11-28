@@ -29,3 +29,11 @@ ln -vnfs "$ROOT_DIRECTORY/Brewfile" "$HOME/Brewfile"
 ln -vnfs "$ROOT_DIRECTORY/bin" "$HOME/bin"
 ln -vnfs "$ROOT_DIRECTORY/npmbin" "$HOME/npmbin"
 ln -vnfs "$ROOT_DIRECTORY/.jq" "$HOME/.jq"
+
+HEX_SETTINGS="$HOME/Library/Application Support/hex/settings.json"
+mkdir -p "$(dirname "$HEX_SETTINGS")"
+if [ -e "$HEX_SETTINGS" ] && [ ! "$HEX_SETTINGS" -ef "$ROOT_DIRECTORY/hex/settings.json" ]; then
+  echo "Refusing to overwrite existing Hex settings: $HEX_SETTINGS" >&2
+  exit 1
+fi
+ln -vnfs "$ROOT_DIRECTORY/hex/settings.json" "$HEX_SETTINGS"
