@@ -1,0 +1,20 @@
+.config/opencode/cli.json
+  h_3ceb785fe0a1f8 3,23-25
+.config/opencode/commands/review-fix.md
+  h_3ceb785fe0a1f8 1-21
+.config/opencode/skills/pr-like-gal/SKILL.md
+  h_3ceb785fe0a1f8 1-32
+.config/opencode/skills/review-like-gal/SKILL.md
+  h_3ceb785fe0a1f8 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0d105771a39b2f4301ba621dd66be0f6af4feff7",
+  "prompts": {},
+  "humans": {
+    "h_3ceb785fe0a1f8": {
+      "author": "Gal Schlezinger <gal@spitfire.co.il>"
+    }
+  }
+}
