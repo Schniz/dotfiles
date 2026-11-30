@@ -1,6 +1,6 @@
 {
   "theme": {
-    "name": "opencode"
+    "name": "system"
   },
   "keybinds": {
     "prompt.editor": "<leader>ctrl+e",
@@ -20,6 +20,8 @@
   },
   "animations": true,
   "tabs": {
-    "enabled": false
+    "enabled": false,
+    "indicators": "status",
+    "mode": "off"
   }
 }
