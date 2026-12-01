@@ -29,7 +29,7 @@ async function readApiKeyFromKeychain() {
 }
 
 export default Plugin.define({
-  id: "schniz.vercel-ai-gateway",
+  id: "schniz.vercel-token-pass",
   async setup(ctx) {
     const apiKey = await readApiKeyFromKeychain();
     if (!apiKey) {
