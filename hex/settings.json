@@ -379,7 +379,7 @@
   "second_dictation_hotkey": null,
   "share_dictation_shortcut": false,
   "shortcut_mode": "hold",
-  "show_dock_icon": true,
+  "show_dock_icon": false,
   "sound_effect_volume": 0.25,
   "sound_effects": true,
   "sound_theme": "classic",
