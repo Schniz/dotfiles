@@ -173,7 +173,8 @@
     "gnome_clipboard_restore": false,
     "gnome_meeting_capsules": false,
     "groups": {
-      "output": true
+      "dictation": false,
+      "output": false
     },
     "hide_meeting_menu_bar_timer": false,
     "hide_menu_bar_icon": false,
@@ -344,7 +345,7 @@
   "raw_dictation_hotkey": null,
   "recording_audio_behavior": "do_nothing",
   "recording_duck_volume": 0.2,
-  "release_microphone_while_idle": false,
+  "release_microphone_while_idle": true,
   "screen_vocabulary": true,
   "screenshots": {
     "export_folder": null,
