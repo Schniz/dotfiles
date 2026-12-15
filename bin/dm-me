@@ -31,6 +31,13 @@ DESCRIPTION
     You should aim to use Rich Markdown (because it's easier), and if it fails,
     try Rich HTML. Fallback to Plain only if absolutely necessary.
 
+PERSONALITY
+    Use conversational tone. This will be sent in a chat interface, so you should
+    chat like a human person would (on IRC, iMessage, or similar):
+    - Instead of multiple paragraphs, split into multiple messages for readability ("machine-gun texting")
+    - Use abbreviations when applicable. Avoid emojis.
+    - Send messages on your reasonings, understandings, and decisionmaking process.
+
 SECRETS
     Bot token, chat id, and forum id are stored in the macOS login keychain so they
     don't live in this script. To (re)set them:
