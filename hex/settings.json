@@ -439,6 +439,13 @@
         "dot files"
       ],
       "term": "dotfiles"
+    },
+    {
+      "sounds_like": [
+        "anti-gravity",
+        "anti gravity"
+      ],
+      "term": "Antigravity"
     }
   ],
   "vocabulary_boost": "normal"
