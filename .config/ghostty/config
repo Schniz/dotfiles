@@ -1,10 +1,6 @@
 # vim: ft=ghostty
-
-# theme = dark:Monokai Pro,light:GitHub Light High Contrast
-theme = Monokai Pro
-
-# background-opacity = 0.95
-background-blur-radius = 10
+# Shared across macOS and Linux. Per-OS settings (theme, font size, keybinds)
+# live in os/<darwin|linux>/ghostty/os.conf, stowed next to this file.
 
 # make the cursor pop
 adjust-cursor-thickness = 2
@@ -15,28 +11,11 @@ mouse-hide-while-typing = true
 
 # Fira Code with ligatures |> === !== {}
 font-family = Fira Code Medium
-font-size = 17.5
-# Font rendering is a bit spacey for me
-adjust-cell-width = -5%
-
-keybind = super+w=text:\x13x
-keybind = super+d=text:\x13%
-keybind = super+shift+d=text:\x13"
-keybind = super+t=text:\x13c
-keybind = super+shift+left_bracket=text:\x13p
-keybind = super+shift+right_bracket=text:\x13n
-keybind = super+]=text:\x1Bt
-keybind = super+[=text:\x1BT
-keybind = super+shift+enter=text:\x13z
 
 window-padding-balance = true
-# window-decoration = false
 
 # set bold text as bright colors
 bold-is-bright = true
 
-macos-titlebar-style=hidden
-
-macos-icon = custom-style
-macos-icon-ghost-color = f2777a
-macos-icon-screen-color = 2d2d2d
+# Loaded last so it can override anything above.
+config-file = ?os.conf
