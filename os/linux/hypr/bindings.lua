@@ -26,3 +26,6 @@
 -- Logitech MX Keys examples:
 -- o.bind("SUPER + H", nil, "voxtype record toggle")
 -- o.bind("SUPER + PERIOD", nil, { panel = "omarchy.emojis" })
+
+-- Aerospace's keybindings, on Hyper (see aerospace.lua).
+require("hypr.aerospace")

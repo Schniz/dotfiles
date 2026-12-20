@@ -25,6 +25,12 @@ if [ "$DRY_RUN" = 0 ]; then
   if [ ! -d ~/.tmux/plugins/tpm ]; then
     git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
   fi
+  # Key remaps (Karabiner counterpart): needs root.
+  echo " --> Installing keyd config"
+  sudo install -Dm644 "$ROOT_DIRECTORY/system/linux/etc/keyd/default.conf" /etc/keyd/default.conf
+  sudo systemctl enable --now keyd.service
+  sudo keyd reload
+
   # Personal Rex server on the tailnet. The drop-in in os/linux/systemd/user/
   # adds --tailscale; linger keeps it running while logged out and starts it at boot.
   if command -v rex >/dev/null; then
