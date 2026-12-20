@@ -1,0 +1,18 @@
+# Installed by bootstrap/linux with `yay -S --needed` (covers repo + AUR).
+# Counterpart of bootstrap/installations on macOS.
+
+# shell + core CLI
+zsh stow git git-lfs git-delta github-cli lazygit tig
+neovim tmux starship fzf eza fd bat ripgrep zoxide jq
+xh pgcli watchexec fswatch tree-sitter-cli presenterm
+tldr htop shellcheck shfmt gnupg wl-clipboard
+
+# dev
+go lua terraform cmake graphviz plantuml caddy mise
+
+# fonts + terminal
+ttf-fira-code ttf-firacode-nerd ghostty
+
+# apps
+1password 1password-cli tailscale obsidian discord spotify
+telegram-desktop slack-desktop google-chrome ngrok

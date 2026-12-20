@@ -1,0 +1,41 @@
+#!/bin/bash
+# Linux (Arch / Omarchy) counterpart of bootstrap/homebrew + installations.
+# Usage: bootstrap/linux [--dry-run]
+set -euo pipefail
+
+ROOT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DRY_RUN=0
+[ "${1:-}" = "--dry-run" ] && DRY_RUN=1
+
+PACKAGES="$(sed 's/#.*//' "$ROOT_DIRECTORY/packages/arch.txt" | xargs)"
+INSTALLER=(pacman -S --needed)
+command -v yay >/dev/null && INSTALLER=(yay -S --needed)
+
+echo " --> Packages: ${INSTALLER[*]}"
+if [ "$DRY_RUN" = 1 ]; then
+  echo "  would install: $PACKAGES"
+else
+  # shellcheck disable=SC2086
+  "${INSTALLER[@]}" $PACKAGES
+fi
+
+"$ROOT_DIRECTORY/bootstrap/links" "$@"
+
+if [ "$DRY_RUN" = 0 ]; then
+  if [ ! -d ~/.tmux/plugins/tpm ]; then
+    git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
+  fi
+  # Personal Rex server on the tailnet. The drop-in in os/linux/systemd/user/
+  # adds --tailscale; linger keeps it running while logged out and starts it at boot.
+  if command -v rex >/dev/null; then
+    echo " --> Enabling the Rex server (with Tailscale)"
+    loginctl enable-linger "$USER"
+    systemctl --user daemon-reload
+    systemctl --user disable rex.socket 2>/dev/null || true
+    systemctl --user enable --now rex.service
+  fi
+  if [ "$(basename "$SHELL")" != zsh ]; then
+    echo " --> Changing login shell to zsh"
+    chsh -s "$(command -v zsh)"
+  fi
+fi
