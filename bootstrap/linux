@@ -10,6 +10,8 @@ DRY_RUN=0
 PACKAGES="$(sed 's/#.*//' "$ROOT_DIRECTORY/packages/arch.txt" | xargs)"
 INSTALLER=(pacman -S --needed)
 command -v yay >/dev/null && INSTALLER=(yay -S --needed)
+# ASSUME_YES=1 ./setup runs without prompts (needs passwordless sudo).
+[ -n "${ASSUME_YES:-}" ] && INSTALLER+=(--noconfirm)
 
 echo " --> Packages: ${INSTALLER[*]}"
 if [ "$DRY_RUN" = 1 ]; then
@@ -42,6 +44,7 @@ if [ "$DRY_RUN" = 0 ]; then
   fi
   if [ "$(basename "$SHELL")" != zsh ]; then
     echo " --> Changing login shell to zsh"
-    chsh -s "$(command -v zsh)"
+    # sudo chsh needs no password prompt for the account itself
+    sudo chsh -s "$(command -v zsh)" "$USER"
   fi
 fi
