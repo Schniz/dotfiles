@@ -16,24 +16,51 @@ const FEATURED = [
 
 const providerID = Provider.ID.make("token-pass")
 
-async function readApiKeyFromKeychain() {
-  const { stdout } = await run("/usr/bin/security", [
-    "find-generic-password",
-    "-s",
-    "Vercel AI Gateway",
-    "-a",
-    "vercel-ai-gateway",
-    "-w",
-  ]).catch(() => ({ stdout: "" }))
+const KEYCHAIN_SERVICE = "Vercel AI Gateway"
+const KEYCHAIN_ACCOUNT = "vercel-ai-gateway"
+
+async function lookup(command: string, args: string[]) {
+  const { stdout } = await run(command, args).catch(() => ({ stdout: "" }))
   return stdout.trim()
+}
+
+// Token source, first match wins:
+//   1. TOKEN_PASS_API_KEY, for any machine or CI
+//   2. macOS Keychain (`security add-generic-password -s "Vercel AI Gateway" -a vercel-ai-gateway -w`)
+//   3. Linux Secret Service, i.e. gnome-keyring on Omarchy:
+//      secret-tool store --label="Vercel AI Gateway" service "Vercel AI Gateway" account vercel-ai-gateway
+async function readApiKey() {
+  const fromEnv = process.env.TOKEN_PASS_API_KEY?.trim()
+  if (fromEnv) return fromEnv
+
+  if (process.platform === "darwin") {
+    return lookup("/usr/bin/security", [
+      "find-generic-password",
+      "-s",
+      KEYCHAIN_SERVICE,
+      "-a",
+      KEYCHAIN_ACCOUNT,
+      "-w",
+    ])
+  }
+
+  return lookup("secret-tool", [
+    "lookup",
+    "service",
+    KEYCHAIN_SERVICE,
+    "account",
+    KEYCHAIN_ACCOUNT,
+  ])
 }
 
 export default Plugin.define({
   id: "schniz.vercel-token-pass",
   async setup(ctx) {
-    const apiKey = await readApiKeyFromKeychain();
+    const apiKey = await readApiKey()
     if (!apiKey) {
-      throw new Error("NO API KEY.")
+      throw new Error(
+        "NO API KEY. Set TOKEN_PASS_API_KEY or store it in the system keychain (see vercel-token-pass.ts).",
+      )
     }
 
     await ctx.provider.transform((editor) => {
