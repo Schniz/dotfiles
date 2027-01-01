@@ -44,8 +44,10 @@ for _, name in ipairs({ "W", "P" }) do
   )
 end
 
--- fullscreen, floating, layouts
-o.rebind(HYPER .. " + BACKSLASH", "Full screen", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
+-- maximize, floating, layouts
+-- Maximize (Omarchy's "Full width"), not fullscreen: the bar stays visible and
+-- apps like Chrome keep their address bar.
+o.rebind(HYPER .. " + BACKSLASH", "Maximize window", hl.dsp.window.fullscreen({ mode = "maximized" }))
 o.rebind(HYPER .. " + Z", "Toggle window floating/tiling", hl.dsp.window.float({ action = "toggle" }))
 o.rebind(HYPER .. " + SLASH", "Toggle window split", hl.dsp.layout("togglesplit"))
 o.rebind(HYPER .. " + COMMA", "Cycle workspace layout", "omarchy-hyprland-workspace-layout-toggle")
