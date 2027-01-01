@@ -1,0 +1,80 @@
+#!/bin/bash
+# Runs the dotfiles setup on a fresh Arch container with the real `omarchy`
+# package installed, then checks the result. Root inside the container.
+#
+#   docker run --rm -v "$PWD":/src:ro archlinux:latest bash /src/test/linux/ci
+set -euo pipefail
+
+SRC="${SRC:-/src}"
+USER_NAME=omarchy
+HOME_DIR="/home/$USER_NAME"
+# The keys omarchy-keyring trusts (its omarchy-trusted file): packages are signed with the first.
+OMARCHY_KEYS=(40DFB630FF42BCFFB047046CF0134EE680CAC571 0C370F6E842C95CE724A651F8421F6BC798B6132)
+
+# pacman 7 fails every sync on kernels without Landlock (GitHub runners),
+# the same workaround omarchy's own CI uses.
+if ! grep -qw landlock /sys/kernel/security/lsm 2>/dev/null; then
+  printf '#!/bin/sh\nexec /usr/bin/pacman --disable-sandbox "$@"\n' >/usr/local/bin/pacman
+  chmod 0755 /usr/local/bin/pacman
+fi
+
+retry() { # mirrors stall now and then; pacman resumes partial downloads
+  local n
+  for n in 1 2 3; do "$@" && return 0; echo "::warning::attempt $n failed: $*"; done
+  return 1
+}
+
+echo "::group::Add the Omarchy package repository"
+pacman-key --init
+pacman-key --populate archlinux
+for key in "${OMARCHY_KEYS[@]}"; do
+  retry pacman-key --keyserver hkps://keyserver.ubuntu.com --recv-keys "$key"
+  pacman-key --lsign-key "$key"
+done
+# Omarchy's packages are built against its own pinned snapshot of Arch, not the
+# rolling mirrors, so use the same mirror a real install does.
+# shellcheck disable=SC2016 # $repo and $arch are pacman's variables
+echo 'Server = https://stable-mirror.omarchy.org/$repo/os/$arch' >/etc/pacman.d/mirrorlist
+# Listed first, as on a real Omarchy install.
+# shellcheck disable=SC2016 # $arch is pacman's variable
+sed -i '/^\[core\]/i [omarchy]\nServer = https://pkgs.omarchy.org/stable/$arch\n' /etc/pacman.conf
+echo "::endgroup::"
+
+echo "::group::Install Omarchy"
+# -Syuu: the snapshot can be older than the image, so allow downgrades.
+retry pacman -Syuu --noconfirm --needed sudo git omarchy
+echo "::endgroup::"
+
+useradd -m -s /bin/bash "$USER_NAME"
+echo "$USER_NAME ALL=(ALL) NOPASSWD: ALL" >/etc/sudoers.d/$USER_NAME
+
+# A fresh Omarchy user starts with its stock configs in ~/.config. Copy them in
+# so setup has to back them up, as it does on a real machine.
+runuser -u "$USER_NAME" -- mkdir -p "$HOME_DIR/.config" "$HOME_DIR/Code"
+cp -a /usr/share/omarchy/config/. "$HOME_DIR/.config/"
+# Without .git: the checkout's credentials must not reach this container.
+mkdir "$HOME_DIR/Code/dotfiles"
+tar -C "$SRC" --exclude=.git -cf - . | tar -C "$HOME_DIR/Code/dotfiles" -xf -
+chown -R "$USER_NAME:$USER_NAME" "$HOME_DIR"
+
+as_user() {
+  runuser -u "$USER_NAME" -- env HOME="$HOME_DIR" USER="$USER_NAME" \
+    XDG_RUNTIME_DIR=/tmp/xdg-runtime OMARCHY_PATH=/usr/share/omarchy \
+    bash -c "mkdir -p -m700 \$XDG_RUNTIME_DIR; cd ~/Code/dotfiles; $*"
+}
+
+echo "::group::./setup (packages, links, config)"
+retry as_user 'skip_apps=1 ASSUME_YES=1 ./setup'
+echo "::endgroup::"
+
+echo "::group::Run setup again: nothing left to back up"
+as_user './bootstrap/links' | tee /tmp/second-run.log
+if grep -q 'backup:' /tmp/second-run.log; then
+  echo "::error::bootstrap/links is not idempotent"
+  exit 1
+fi
+echo "::endgroup::"
+
+echo "::group::Verify"
+as_user './test/linux/verify'
+echo "::endgroup::"

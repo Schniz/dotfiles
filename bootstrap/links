@@ -1,18 +1,90 @@
 #!/bin/bash
+# Link the dotfiles into $HOME.
+#
+#   .config/        shared by every OS      -> ~/.config
+#   os/<os>/        per-OS overlay (darwin, linux) -> ~/.config
+#
+# Anything already in the way (e.g. Omarchy's stock configs) is moved to
+# ~/.local/state/dotfiles/backup/<timestamp>/ first, so the repo wins and
+# nothing is lost.
+#
+# Usage: bootstrap/links [--dry-run]
 
-set -e
+set -euo pipefail
 
-ROOT_DIRECTORY="$HOME/Code/dotfiles"
+ROOT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+OS="$(uname -s | tr '[:upper:]' '[:lower:]')" # darwin | linux
+TARGET="$HOME/.config"
+BACKUP="$HOME/.local/state/dotfiles/backup/$(date +%Y%m%d-%H%M%S)"
+DRY_RUN=0
+[ "${1:-}" = "--dry-run" ] && DRY_RUN=1
 
-mkdir -p "$HOME/.config"
-(cd $ROOT_DIRECTORY/.config && stow .)
+run() { if [ "$DRY_RUN" = 1 ]; then echo "  would: $*"; else "$@"; fi; }
+
+backup() { # $1 = path under $TARGET
+  local rel="${1#"$TARGET"/}"
+  echo "  backup: ~/.config/$rel"
+  run mkdir -p "$BACKUP/$(dirname "$rel")"
+  run mv "$1" "$BACKUP/$rel"
+}
+
+# Clear whatever would block stow from linking package $1 (a directory whose
+# layout mirrors ~/.config).
+clear_conflicts() {
+  local pkg="$1" rel src t parent
+  while IFS= read -r -d '' rel; do
+    rel="${rel#./}"
+    src="$pkg/$rel"
+    t="$TARGET/$rel"
+
+    # A folded directory symlink (from an older `stow .`) must be unfolded so
+    # several packages can share the directory.
+    parent="$(dirname "$rel")"
+    while [ "$parent" != "." ]; do
+      if [ -L "$TARGET/$parent" ]; then
+        echo "  unfold: ~/.config/$parent"
+        run rm "$TARGET/$parent"
+      fi
+      parent="$(dirname "$parent")"
+    done
+
+    if [ -e "$t" ] || [ -L "$t" ]; then
+      # already ours?
+      [ "$(readlink -f "$t")" = "$(readlink -f "$src")" ] && continue
+      backup "$t"
+    fi
+  done < <(cd "$pkg" && find . \( -type f -o -type l \) ! -name .DS_Store ! -name .stowrc -print0)
+}
+
+stow_package() { # $1 = dir that mirrors ~/.config
+  [ -d "$1" ] || return 0
+  echo " --> ${1#"$ROOT_DIRECTORY"/} -> ~/.config"
+  clear_conflicts "$1"
+  if [ "$DRY_RUN" = 1 ]; then
+    echo "  would: stow --no-folding -d $(dirname "$1") -t ~/.config $(basename "$1")"
+  else
+    stow --no-folding --ignore='\.DS_Store' --ignore='^\.stowrc$' \
+      -d "$(dirname "$1")" -t "$TARGET" "$(basename "$1")"
+  fi
+}
+
+[ "$DRY_RUN" = 1 ] || command -v stow >/dev/null || { echo "stow is not installed" >&2; exit 1; }
+
+run mkdir -p "$TARGET"
+stow_package "$ROOT_DIRECTORY/.config"
+stow_package "$ROOT_DIRECTORY/os/$OS"
+
+[ "$DRY_RUN" = 1 ] && { echo " --> (dry run: home-directory links skipped)"; exit 0; }
 
 echo " --> Setup links from $ROOT_DIRECTORY"
 
 ln -vnfs "$ROOT_DIRECTORY" "$HOME/.dotfiles"
-ln -vnfs "$ROOT_DIRECTORY/.gvimrc" "$HOME/.gvimrc"
 ln -vnfs "$ROOT_DIRECTORY/.oh-my-zsh-custom" "$HOME/.oh-my-zsh-custom"
 ln -vnfs "$ROOT_DIRECTORY/.vimrc" "$HOME/.vimrc"
+ln -vnfs "$ROOT_DIRECTORY/bin" "$HOME/bin"
+ln -vnfs "$ROOT_DIRECTORY/.jq" "$HOME/.jq"
+
+# shellcheck disable=SC2016 # $HOME must stay literal: zsh expands it, not this script
 ZSHRC_SOURCE='source "$HOME/.config/zsh/.zshrc"'
 
 # ~/.zshrc stays local so application installers can update it without
@@ -25,15 +97,15 @@ touch "$HOME/.zshrc"
 if ! grep -Fqx "$ZSHRC_SOURCE" "$HOME/.zshrc"; then
   printf '%s\n' "$ZSHRC_SOURCE" >> "$HOME/.zshrc"
 fi
-ln -vnfs "$ROOT_DIRECTORY/Brewfile" "$HOME/Brewfile"
-ln -vnfs "$ROOT_DIRECTORY/bin" "$HOME/bin"
-ln -vnfs "$ROOT_DIRECTORY/npmbin" "$HOME/npmbin"
-ln -vnfs "$ROOT_DIRECTORY/.jq" "$HOME/.jq"
 
-HEX_SETTINGS="$HOME/Library/Application Support/hex/settings.json"
-mkdir -p "$(dirname "$HEX_SETTINGS")"
-if [ -e "$HEX_SETTINGS" ] && [ ! "$HEX_SETTINGS" -ef "$ROOT_DIRECTORY/hex/settings.json" ]; then
-  echo "Refusing to overwrite existing Hex settings: $HEX_SETTINGS" >&2
-  exit 1
+if [ "$OS" = darwin ]; then
+  ln -vnfs "$ROOT_DIRECTORY/Brewfile" "$HOME/Brewfile"
+
+  HEX_SETTINGS="$HOME/Library/Application Support/hex/settings.json"
+  mkdir -p "$(dirname "$HEX_SETTINGS")"
+  if [ -e "$HEX_SETTINGS" ] && [ ! "$HEX_SETTINGS" -ef "$ROOT_DIRECTORY/hex/settings.json" ]; then
+    echo "Refusing to overwrite existing Hex settings: $HEX_SETTINGS" >&2
+    exit 1
+  fi
+  ln -vnfs "$ROOT_DIRECTORY/hex/settings.json" "$HEX_SETTINGS"
 fi
-ln -vnfs "$ROOT_DIRECTORY/hex/settings.json" "$HEX_SETTINGS"

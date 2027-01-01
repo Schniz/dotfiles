@@ -1,0 +1,74 @@
+#!/bin/bash
+# Linux (Arch / Omarchy) counterpart of bootstrap/homebrew + installations.
+# Usage: [skip_apps=1] [ASSUME_YES=1] bootstrap/linux [--dry-run]
+set -euo pipefail
+
+ROOT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DRY_RUN=0
+[ "${1:-}" = "--dry-run" ] && DRY_RUN=1
+
+# skip_apps mirrors bootstrap/installations' skip_orbstack: set it to leave the GUI apps out.
+LISTS=("$ROOT_DIRECTORY/packages/arch.txt")
+[ -z "${skip_apps:-}" ] && LISTS+=("$ROOT_DIRECTORY/packages/arch-apps.txt")
+PACKAGES="$(sed 's/#.*//' "${LISTS[@]}" | xargs)"
+
+# systemd is absent in containers; every service step below needs it.
+HAVE_SYSTEMD=0
+[ -d /run/systemd/system ] && HAVE_SYSTEMD=1
+# yay asks for sudo itself and also builds AUR packages; plain pacman needs root.
+INSTALLER=(sudo pacman -S --needed)
+command -v yay >/dev/null && INSTALLER=(yay -S --needed)
+# ASSUME_YES=1 ./setup runs without prompts (needs passwordless sudo).
+[ -n "${ASSUME_YES:-}" ] && INSTALLER+=(--noconfirm)
+
+echo " --> Packages: ${INSTALLER[*]}"
+if [ "$DRY_RUN" = 1 ]; then
+  echo "  would install: $PACKAGES"
+else
+  # shellcheck disable=SC2086
+  "${INSTALLER[@]}" $PACKAGES
+fi
+
+"$ROOT_DIRECTORY/bootstrap/links" "$@"
+
+if [ "$DRY_RUN" = 0 ]; then
+  if [ ! -d ~/.tmux/plugins/tpm ]; then
+    git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
+  fi
+  # Key remaps (Karabiner counterpart): needs root.
+  echo " --> Installing keyd config"
+  sudo install -Dm644 "$ROOT_DIRECTORY/system/linux/etc/keyd/default.conf" /etc/keyd/default.conf
+  if [ "$HAVE_SYSTEMD" = 1 ]; then
+    sudo systemctl enable --now keyd.service
+    sudo keyd reload
+  fi
+
+  # Personal Rex server on the tailnet. The drop-in in os/linux/systemd/user/
+  # adds --tailscale; linger keeps it running while logged out and starts it at boot.
+  if command -v rex >/dev/null && [ "$HAVE_SYSTEMD" = 1 ]; then
+    echo " --> Enabling the Rex server (with Tailscale)"
+    loginctl enable-linger "$USER"
+    systemctl --user daemon-reload
+    systemctl --user disable rex.socket 2>/dev/null || true
+    systemctl --user enable --now rex.service
+  fi
+  # Headless OpenCode and T3 Code servers. User units + linger start them at boot
+  # without a login, and after the user manager is up, so they never block boot.
+  if [ "$HAVE_SYSTEMD" = 1 ]; then
+    loginctl enable-linger "$USER"
+    systemctl --user daemon-reload
+    if command -v opencode >/dev/null; then
+      echo " --> Enabling the OpenCode server"
+      systemctl --user enable --now opencode.service
+    fi
+    if command -v t3 >/dev/null; then
+      echo " --> Installing the T3 Code background service"
+      t3 service install || echo "  t3 service install failed; run 't3 up' manually"
+    fi
+  fi
+  if [ "$(basename "$SHELL")" != zsh ]; then
+    echo " --> Changing login shell to zsh"
+    # sudo chsh needs no password prompt for the account itself
+    sudo chsh -s "$(command -v zsh)" "$USER"
+  fi
+fi

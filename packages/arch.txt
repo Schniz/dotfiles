@@ -1,0 +1,14 @@
+# Installed by bootstrap/linux with `yay -S --needed` (covers repo + AUR).
+# Counterpart of bootstrap/installations on macOS.
+
+# shell + core CLI
+zsh stow git git-lfs git-delta github-cli lazygit tig
+neovim tmux starship fzf eza fd bat ripgrep zoxide jq
+xh pgcli watchexec fswatch tree-sitter-cli presenterm
+tldr htop shellcheck shfmt gnupg wl-clipboard keyd
+
+# dev (mise is already provided by Omarchy as mise-bin)
+go lua terraform cmake graphviz plantuml caddy
+
+# fonts + terminal
+ttf-fira-code ttf-firacode-nerd ghostty
