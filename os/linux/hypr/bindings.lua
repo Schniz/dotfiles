@@ -29,3 +29,6 @@
 
 -- Aerospace's keybindings, on Hyper (see aerospace.lua).
 require("hypr.aerospace")
+
+-- Log out, like Command+Control+Q on the Mac.
+o.bind("SUPER + CTRL + Q", "Log out", "omarchy system logout")
