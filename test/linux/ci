@@ -52,7 +52,9 @@ echo "$USER_NAME ALL=(ALL) NOPASSWD: ALL" >/etc/sudoers.d/$USER_NAME
 # so setup has to back them up, as it does on a real machine.
 runuser -u "$USER_NAME" -- mkdir -p "$HOME_DIR/.config" "$HOME_DIR/Code"
 cp -a /usr/share/omarchy/config/. "$HOME_DIR/.config/"
-cp -a "$SRC" "$HOME_DIR/Code/dotfiles"
+# Without .git: the checkout's credentials must not reach this container.
+mkdir "$HOME_DIR/Code/dotfiles"
+tar -C "$SRC" --exclude=.git -cf - . | tar -C "$HOME_DIR/Code/dotfiles" -xf -
 chown -R "$USER_NAME:$USER_NAME" "$HOME_DIR"
 
 as_user() {

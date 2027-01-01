@@ -21,9 +21,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Not persist-credentials: false. That makes checkout run `git submodule
+      # foreach`, which fails on the two gitlinks under .oh-my-zsh-custom that
+      # have no .gitmodules. test/linux/ci copies the tree without .git instead,
+      # so the container never sees the checkout token.
       - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
 
       - name: Set up the dotfiles on Omarchy
         run: |
