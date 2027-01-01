@@ -84,6 +84,7 @@ ln -vnfs "$ROOT_DIRECTORY/.vimrc" "$HOME/.vimrc"
 ln -vnfs "$ROOT_DIRECTORY/bin" "$HOME/bin"
 ln -vnfs "$ROOT_DIRECTORY/.jq" "$HOME/.jq"
 
+# shellcheck disable=SC2016 # $HOME must stay literal: zsh expands it, not this script
 ZSHRC_SOURCE='source "$HOME/.config/zsh/.zshrc"'
 
 # ~/.zshrc stays local so application installers can update it without

@@ -33,8 +33,10 @@ for key in "${OMARCHY_KEYS[@]}"; do
 done
 # Omarchy's packages are built against its own pinned snapshot of Arch, not the
 # rolling mirrors, so use the same mirror a real install does.
+# shellcheck disable=SC2016 # $repo and $arch are pacman's variables
 echo 'Server = https://stable-mirror.omarchy.org/$repo/os/$arch' >/etc/pacman.d/mirrorlist
 # Listed first, as on a real Omarchy install.
+# shellcheck disable=SC2016 # $arch is pacman's variable
 sed -i '/^\[core\]/i [omarchy]\nServer = https://pkgs.omarchy.org/stable/$arch\n' /etc/pacman.conf
 echo "::endgroup::"
 
