@@ -1,0 +1,34 @@
+name: Omarchy
+
+# Sets up the dotfiles on a fresh Arch container with the real `omarchy`
+# package installed, then checks the result (see test/linux/ci and verify).
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+# One run per branch: a new push cancels the run still going for that branch.
+concurrency:
+  group: omarchy-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  omarchy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up the dotfiles on Omarchy
+        run: |
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            -e GITHUB_ACTIONS \
+            archlinux:latest \
+            bash /src/test/linux/ci
