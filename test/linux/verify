@@ -31,10 +31,16 @@ check "shell.json is valid JSON"             jq -e . ~/.config/omarchy/shell.jso
 check "git config parses, signing key path is not host-specific" bash -c '
   git config --global --list >/dev/null && ! git config --global user.signingkey | grep -q "^/Users/"'
 check "git pager delta is installed"         command -v delta
+# shellcheck disable=SC2016 # the script is for bash -c; $f must expand there
 check "zsh is installed and the config parses" bash -c '
   for f in ~/.config/zsh/.zshrc ~/.config/zsh/*.zsh ~/.config/zsh/aliases; do zsh -n "$f" || exit 1; done'
 check "tmux config loads"                    bash -c 'tmux -L ci -f ~/.config/tmux/tmux.conf start-server \; kill-server'
 check "clip-copy is executable"              test -x "$ROOT/bin/clip-copy"
 check "bootstrap scripts pass shellcheck"    shellcheck "$ROOT/setup" "$ROOT/bootstrap/links" "$ROOT/bootstrap/linux" "$ROOT/test/linux/ci" "$ROOT/test/linux/verify"
 
-[ "$failures" = 0 ] && echo "All checks passed." || { echo "$failures check(s) failed."; exit 1; }
+if [ "$failures" = 0 ]; then
+  echo "All checks passed."
+else
+  echo "$failures check(s) failed."
+  exit 1
+fi
