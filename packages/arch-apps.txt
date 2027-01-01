@@ -1,0 +1,4 @@
+# Desktop apps and AUR packages, installed by bootstrap/linux unless skip_apps=1
+# is set (CI does, as these are large). Counterpart of the casks in bootstrap/installations.
+1password 1password-cli tailscale obsidian discord spotify
+telegram-desktop slack-desktop google-chrome ngrok

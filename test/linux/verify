@@ -1,0 +1,40 @@
+#!/bin/bash
+# Checks that the dotfiles work on an Omarchy machine. Safe to run on a real
+# one too: it only reads. Run as the user that ran ./setup.
+set -uo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+failures=0
+check() { # check "description" command...
+  local name="$1"; shift
+  if out=$("$@" 2>&1); then echo "ok    $name"; else echo "FAIL  $name"; echo "$out" | sed 's/^/        /' | head -15; failures=$((failures + 1)); fi
+}
+
+# Every symlink ~/.config got from the repo resolves.
+dangling() { local n; n=$(find ~/.config -xtype l | tee /dev/stderr | wc -l); [ "$n" = 0 ]; }
+check "no dangling links in ~/.config" dangling
+
+linked() { [ "$(readlink -f "$1")" = "$(readlink -f "$2")" ]; }
+check "git config is linked from the repo"   linked ~/.config/git/config "$ROOT/.config/git/config"
+check "tmux config is linked from the repo"  linked ~/.config/tmux/tmux.conf "$ROOT/.config/tmux/tmux.conf"
+check "ghostty base is shared, os.conf is Linux" bash -c "
+  readlink -f ~/.config/ghostty/config | grep -q '/.config/ghostty/config' &&
+  readlink -f ~/.config/ghostty/os.conf | grep -q '/os/linux/ghostty/os.conf'"
+check "Aerospace and Karabiner stay off Linux" bash -c '! [ -e ~/.config/aerospace ] && ! [ -e ~/.config/karabiner ]'
+check "Omarchy keeps its own herdr config"   bash -c '! readlink -f ~/.config/herdr/config.toml | grep -q dotfiles'
+check "stock configs were backed up"         bash -c 'ls ~/.local/state/dotfiles/backup/*/ >/dev/null'
+
+check "Hyprland accepts the config (incl. aerospace.lua)" \
+  bash -c 'Hyprland --verify-config -c ~/.config/hypr/hyprland.lua 2>&1 | tee /dev/stderr | grep -q "config ok"'
+check "keyd accepts the config"              keyd check /etc/keyd/default.conf 2>&1
+check "shell.json is valid JSON"             jq -e . ~/.config/omarchy/shell.json
+check "git config parses, signing key path is not host-specific" bash -c '
+  git config --global --list >/dev/null && ! git config --global user.signingkey | grep -q "^/Users/"'
+check "git pager delta is installed"         command -v delta
+check "zsh is installed and the config parses" bash -c '
+  for f in ~/.config/zsh/.zshrc ~/.config/zsh/*.zsh ~/.config/zsh/aliases; do zsh -n "$f" || exit 1; done'
+check "tmux config loads"                    bash -c 'tmux -L ci -f ~/.config/tmux/tmux.conf start-server \; kill-server'
+check "clip-copy is executable"              test -x "$ROOT/bin/clip-copy"
+check "bootstrap scripts pass shellcheck"    shellcheck "$ROOT/setup" "$ROOT/bootstrap/links" "$ROOT/bootstrap/linux" "$ROOT/test/linux/ci" "$ROOT/test/linux/verify"
+
+[ "$failures" = 0 ] && echo "All checks passed." || { echo "$failures check(s) failed."; exit 1; }
